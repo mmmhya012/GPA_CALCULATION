@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>University GPA Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{box-sizing:border-box;font-family:Segoe UI,Arial}
+body{margin:0;min-height:100vh;color:white;overflow-x:hidden;background:#0f172a}
+
+body::before{
+content:"GPA";
+position:fixed;
+font-size:180px;
+font-weight:900;
+opacity:.05;
+top:50%;left:50%;
+transform:translate(-50%,-50%);
+pointer-events:none;
+}
+
+#network{position:fixed;inset:0;z-index:0}
+
+.container{
+position:relative;z-index:1;
+max-width:950px;margin:30px auto;
+padding:25px;border-radius:18px;
+backdrop-filter:blur(12px);
+background:rgba(255,255,255,.08);
+box-shadow:0 15px 40px rgba(0,0,0,.4);
+}
+
+h1{text-align:center}
+
+.controls{
+display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:15px;
+}
+
+select,input,button{
+padding:10px;border-radius:10px;border:none;font-size:14px;
+}
+
+input::placeholder{
+color:rgba(0,0,0,0.6);
+}
+
+.credits{
+color:black;
+transition:.3s;
+}
+
+.credits:focus{
+outline:none;
+box-shadow:0 0 12px rgba(34,211,238,.9);
+transform:scale(1.05);
+}
+
+button{
+cursor:pointer;font-weight:bold;background:#38bdf8;color:#022c43;
+}
+button:hover{opacity:.85}
+
+.course{
+display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center;
+}
+
+.results{
+margin-top:20px;text-align:center;font-size:20px;font-weight:bold;
+}
+
+.progress{
+height:10px;background:rgba(255,255,255,.2);
+border-radius:8px;overflow:hidden;margin:6px 0 14px;
+}
+
+.bar{
+height:100%;width:0%;background:#22d3ee;transition:.4s;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="network"></canvas>
+
+<div class="container">
+<h1>🎓 University GPA Calculator</h1>
+
+<div class="controls">
+<select id="scale">
+<option value="4">4.0 Scale</option>
+<option value="5">5.0 Scale</option>
+</select>
+
+<button onclick="addCourse()">➕ Add Course</button>
+<button onclick="clearAll()">🗑 Reset</button>
+</div>
+
+<div id="courses"></div>
+
+<div class="results">
+<div>Semester GPA: <span id="semGPA">0.00</span></div>
+<div class="progress"><div class="bar" id="semBar"></div></div>
+
+<div>Cumulative GPA: <span id="cgpa">0.00</span></div>
+<div class="progress"><div class="bar" id="cgpaBar"></div></div>
+</div>
+</div>
+
+<script>
+function gradeMap(scale){
+if(scale==4){
+return {"A+":4,"A":4,"A-":3.7,"B+":3.3,"B":3,"B-":2.7,
+"C+":2.3,"C":2,"C-":1.7,"D+":1.3,"D":1,"F":0};
+}else{
+return {"A+":5,"A":4.75,"A-":4.5,"B+":4,"B":3.5,"B-":3,
+"C+":2.5,"C":2,"C-":1.5,"D+":1,"D":0.75,"F":0};
+}
+}
+
+function addCourse(){
+const div=document.createElement("div");
+div.className="course";
+
+div.innerHTML=`
+<select class="grade" onchange="calculate()">
+<option>A+</option><option>A</option><option>A-</option>
+<option>B+</option><option>B</option><option>B-</option>
+<option>C+</option><option>C</option><option>C-</option>
+<option>D+</option><option>D</option><option>F</option>
+</select>
+
+<input class="credits"
+type="number"
+min="1"
+max="6"
+step="1"
+inputmode="numeric"
+placeholder="Number of Hours"
+oninput="this.value=Math.floor(this.value);calculate()"
+required>
+
+<button onclick="this.parentElement.remove();calculate()">❌</button>
+`;
+
+document.getElementById("courses").appendChild(div);
+}
+
+function calculate(){
+const scale=document.getElementById("scale").value;
+const map=gradeMap(scale);
+
+let totalPts=0,totalHrs=0;
+let valid=true;
+
+document.querySelectorAll(".course").forEach(c=>{
+const g=c.querySelector(".grade").value;
+const input=c.querySelector(".credits");
+
+if(!input.value){
+input.style.border="2px solid red";
+valid=false;
+return;
+}else{
+input.style.border="none";
+}
+
+let h=parseInt(input.value);
+
+if(h<1||h>6){
+valid=false;
+return;
+}
+
+totalPts+=map[g]*h;
+totalHrs+=h;
+});
+
+if(!valid||!totalHrs) return;
+
+const gpa=totalPts/totalHrs;
+
+document.getElementById("semGPA").textContent=gpa.toFixed(2);
+document.getElementById("cgpa").textContent=gpa.toFixed(2);
+
+document.getElementById("semBar").style.width=(gpa/scale*100)+"%";
+document.getElementById("cgpaBar").style.width=(gpa/scale*100)+"%";
+}
+
+function clearAll(){
+if(confirm("Reset all courses?")) location.reload();
+}
+
+addCourse();
+
+/* Magnetic Network Effect */
+
+const canvas=document.getElementById("network");
+const ctx=canvas.getContext("2d");
+let particles=[];
+const COUNT=80;
+let mouse={x:null,y:null};
+
+function resize(){
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+}
+window.addEventListener("resize",resize);
+resize();
+
+for(let i=0;i<COUNT;i++){
+particles.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+vx:(Math.random()-.5)*0.7,
+vy:(Math.random()-.5)*0.7
+});
+}
+
+document.addEventListener("mousemove",e=>{
+mouse.x=e.clientX;
+mouse.y=e.clientY;
+});
+
+function animate(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+particles.forEach(p=>{
+p.x+=p.vx;
+p.y+=p.vy;
+
+if(p.x<0||p.x>canvas.width) p.vx*=-1;
+if(p.y<0||p.y>canvas.height) p.vy*=-1;
+
+if(mouse.x){
+let dx=mouse.x-p.x;
+let dy=mouse.y-p.y;
+let dist=Math.sqrt(dx*dx+dy*dy);
+if(dist<150){
+p.x+=dx*0.02;
+p.y+=dy*0.02;
+}
+}
+
+ctx.beginPath();
+ctx.arc(p.x,p.y,2.5,0,Math.PI*2);
+ctx.fillStyle="rgba(56,189,248,.8)";
+ctx.fill();
+});
+
+for(let i=0;i<particles.length;i++){
+for(let j=i+1;j<particles.length;j++){
+const dx=particles[i].x-particles[j].x;
+const dy=particles[i].y-particles[j].y;
+const dist=Math.sqrt(dx*dx+dy*dy);
+if(dist<120){
+ctx.strokeStyle="rgba(56,189,248,"+(1-dist/120)+")";
+ctx.beginPath();
+ctx.moveTo(particles[i].x,particles[i].y);
+ctx.lineTo(particles[j].x,particles[j].y);
+ctx.stroke();
+}
+}
+}
+
+if(mouse.x){
+let gradient=ctx.createRadialGradient(mouse.x,mouse.y,0,mouse.x,mouse.y,150);
+gradient.addColorStop(0,"rgba(56,189,248,0.25)");
+gradient.addColorStop(1,"rgba(15,23,42,0)");
+ctx.fillStyle=gradient;
+ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
